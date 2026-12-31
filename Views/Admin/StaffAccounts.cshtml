@@ -1,0 +1,272 @@
+@model IEnumerable<SmartCafeteria.Models.User>
+@{
+    ViewData["Title"] = "Staff & User Approvals";
+    var totalUsers = Model.Count();
+    var staffUsers = Model.Count(u => u.Role == "Staff");
+    var customerUsers = Model.Count(u => u.Role == "Customer");
+    var pendingUsers = Model.Count(u => u.Status == "Pending");
+    var approvedUsers = Model.Count(u => u.Status == "Approved");
+    var deactivatedUsers = Model.Count(u => u.Status == "Deactivated");
+}
+
+<div class="ticket-header-strip d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+    <div>
+        <h1 class="display-heading" style="font-size: 1.75rem;">STAFF APPROVAL &amp; ACCOUNT GOVERNANCE</h1>
+        <div class="mono-num" style="font-size: 0.85rem; color: #5A6B78;">
+            ADMINISTRATOR PORTAL &bull; REVIEW, APPROVE OR DEACTIVATE PERSONNEL ACCOUNTS
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <a asp-controller="Admin" asp-action="MenuItems" class="canteen-btn canteen-btn-secondary">
+             MENU CATALOG
+        </a>
+        <a asp-controller="Admin" asp-action="Statistics" class="canteen-btn canteen-btn-secondary">
+             ANALYTICS &amp; STATS
+        </a>
+        @if (pendingUsers > 0)
+        {
+            <form asp-controller="Admin" asp-action="ApproveAllStaff" method="post" style="display:inline;">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="canteen-btn canteen-btn-success">
+                     APPROVE ALL PENDING (@pendingUsers)
+                </button>
+            </form>
+        }
+    </div>
+</div>
+
+<!-- Compact Horizontal Admin Statistics Strip -->
+<div class="admin-stats-strip mb-4">
+    <div class="stat-item">
+        <span class="stat-label">TOTAL PERSONNEL &amp; USERS:</span>
+        <span class="stat-value">@totalUsers</span>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat-item">
+        <span class="stat-label">STAFF ACCOUNTS:</span>
+        <span class="stat-value">@staffUsers</span>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat-item">
+        <span class="stat-label">PENDING APPROVAL:</span>
+        <span class="stat-value" style="color: @(pendingUsers > 0 ? "#D97706" : "#059669") !important; font-weight: 700;">
+            @pendingUsers @(pendingUsers > 0 ? "PENDING" : "CLEAR")
+        </span>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat-item">
+        <span class="stat-label">ACTIVE / APPROVED:</span>
+        <span class="stat-value text-success" style="color: #059669 !important;">@approvedUsers</span>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat-item">
+        <span class="stat-label">DEACTIVATED:</span>
+        <span class="stat-value text-muted">@deactivatedUsers</span>
+    </div>
+</div>
+
+@if (pendingUsers > 0)
+{
+    <div class="canteen-alert canteen-alert-warning mb-4" style="background: rgba(217, 119, 6, 0.08); border-left: 4px solid #D97706; padding: 14px 18px; border-radius: 2px;">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <div>
+                <strong> PENDING ACTION REQUIRED:</strong>
+                <span>There are <strong>@pendingUsers</strong> registration request(s) awaiting your administrator approval before staff can access the Kitchen or POS systems.</span>
+            </div>
+            <button type="button" class="canteen-btn canteen-btn-secondary py-1 px-3" style="font-size: 0.8rem;" onclick="filterTable('Pending')">
+                VIEW PENDING ONLY
+            </button>
+        </div>
+    </div>
+}
+
+<!-- Interactive Filter Tab Bar -->
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div class="btn-group" role="group" aria-label="Account Filters">
+        <button type="button" class="canteen-btn canteen-btn-primary filter-btn active" id="btn-filter-all" onclick="filterTable('All')">
+            ALL ACCOUNTS (@totalUsers)
+        </button>
+        <button type="button" class="canteen-btn canteen-btn-secondary filter-btn" id="btn-filter-pending" onclick="filterTable('Pending')">
+            PENDING APPROVAL (@pendingUsers)
+        </button>
+        <button type="button" class="canteen-btn canteen-btn-secondary filter-btn" id="btn-filter-staff" onclick="filterTable('Staff')">
+            STAFF ONLY (@staffUsers)
+        </button>
+        <button type="button" class="canteen-btn canteen-btn-secondary filter-btn" id="btn-filter-customer" onclick="filterTable('Customer')">
+            CUSTOMERS (@customerUsers)
+        </button>
+    </div>
+
+    <div>
+        <input type="text" id="searchInput" class="canteen-input" placeholder="🔍 Search by name or email..." style="width: 260px; padding: 6px 12px; font-size: 0.85rem;" onkeyup="searchAccounts()" />
+    </div>
+</div>
+
+<div class="canteen-table-container mb-4">
+    <table class="canteen-table" id="accountsTable" aria-label="Staff and User Account Directory">
+        <thead>
+            <tr>
+                <th>USER ID</th>
+                <th>FULL NAME</th>
+                <th>EMAIL ADDRESS</th>
+                <th>ROLE</th>
+                <th>REGISTERED</th>
+                <th>APPROVAL STATUS</th>
+                <th class="text-end">ADMIN ACTIONS</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (!Model.Any())
+            {
+                <tr>
+                    <td colspan="7" class="text-center py-4 text-muted">
+                        No registered customer or staff accounts found.
+                    </td>
+                </tr>
+            }
+            else
+            {
+                @foreach (var user in Model)
+                {
+                    <tr class="account-row" data-role="@user.Role" data-status="@user.Status" style="@(user.Status == "Pending" ? "background-color: rgba(217, 119, 6, 0.07); border-left: 3px solid #D97706;" : "")">
+                        <td class="mono-num user-id">#USR-@user.Id.ToString("D4")</td>
+                        <td style="font-weight: 600;" class="user-name">@user.FullName</td>
+                        <td class="mono-num user-email">@user.Email</td>
+                        <td>
+                            @if (user.Role == "Staff")
+                            {
+                                <span class="badge" style="background-color: #0F172A; color: #FFF; font-size: 0.75rem; padding: 4px 8px; border-radius: 2px;">
+                                     STAFF
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge" style="background-color: #475569; color: #FFF; font-size: 0.75rem; padding: 4px 8px; border-radius: 2px;">
+                                     CUSTOMER
+                                </span>
+                            }
+                        </td>
+                        <td class="mono-num timestamp">@user.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td>
+                            @if (user.Status == "Approved")
+                            {
+                                <span class="swatch-status available">
+                                    <span class="swatch-square available"></span>
+                                    APPROVED &amp; ACTIVE
+                                </span>
+                            }
+                            else if (user.Status == "Pending")
+                            {
+                                <span class="swatch-status" style="color: #D97706; font-weight: 700;">
+                                    <span class="swatch-square" style="background-color: #D97706;"></span>
+                                    PENDING APPROVAL
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="swatch-status out">
+                                    <span class="swatch-square out"></span>
+                                    DEACTIVATED
+                                </span>
+                            }
+                        </td>
+                        <td class="text-end">
+                            <div class="d-inline-flex gap-2">
+                                @if (user.Status != "Approved")
+                                {
+                                    <form asp-controller="Admin" asp-action="ApproveStaff" asp-route-id="@user.Id" method="post" style="display:inline;">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="canteen-btn canteen-btn-success" style="padding: 4px 12px; font-size: 0.8rem;" title="Approve this account">
+                                            ✓ APPROVE
+                                        </button>
+                                    </form>
+                                }
+
+                                @if (user.Status == "Pending")
+                                {
+                                    <form asp-controller="Admin" asp-action="RejectStaff" asp-route-id="@user.Id" method="post" style="display:inline;" onsubmit="return confirm('Are you sure you want to reject and remove registration for @user.FullName?');">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="canteen-btn canteen-btn-danger" style="padding: 4px 10px; font-size: 0.8rem;" title="Reject registration">
+                                            ✕ REJECT
+                                        </button>
+                                    </form>
+                                }
+
+                                @if (user.Status == "Approved")
+                                {
+                                    <form asp-controller="Admin" asp-action="DeactivateStaff" asp-route-id="@user.Id" method="post" style="display:inline;" onsubmit="return confirm('Deactivate access for @user.FullName?');">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="canteen-btn canteen-btn-secondary" style="padding: 4px 10px; font-size: 0.8rem;" title="Deactivate account access">
+                                            DEACTIVATE
+                                        </button>
+                                    </form>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>
+
+@section Scripts {
+<script>
+    function filterTable(filterType) {
+        const rows = document.querySelectorAll('.account-row');
+        const filterBtns = document.querySelectorAll('.filter-btn');
+        
+        filterBtns.forEach(btn => {
+            btn.classList.remove('canteen-btn-primary', 'active');
+            btn.classList.add('canteen-btn-secondary');
+        });
+
+        if (filterType === 'All') {
+            document.getElementById('btn-filter-all').classList.add('canteen-btn-primary', 'active');
+            document.getElementById('btn-filter-all').classList.remove('canteen-btn-secondary');
+        } else if (filterType === 'Pending') {
+            document.getElementById('btn-filter-pending').classList.add('canteen-btn-primary', 'active');
+            document.getElementById('btn-filter-pending').classList.remove('canteen-btn-secondary');
+        } else if (filterType === 'Staff') {
+            document.getElementById('btn-filter-staff').classList.add('canteen-btn-primary', 'active');
+            document.getElementById('btn-filter-staff').classList.remove('canteen-btn-secondary');
+        } else if (filterType === 'Customer') {
+            document.getElementById('btn-filter-customer').classList.add('canteen-btn-primary', 'active');
+            document.getElementById('btn-filter-customer').classList.remove('canteen-btn-secondary');
+        }
+
+        rows.forEach(row => {
+            const role = row.getAttribute('data-role');
+            const status = row.getAttribute('data-status');
+
+            if (filterType === 'All') {
+                row.style.display = '';
+            } else if (filterType === 'Pending') {
+                row.style.display = (status === 'Pending') ? '' : 'none';
+            } else if (filterType === 'Staff') {
+                row.style.display = (role === 'Staff') ? '' : 'none';
+            } else if (filterType === 'Customer') {
+                row.style.display = (role === 'Customer') ? '' : 'none';
+            }
+        });
+    }
+
+    function searchAccounts() {
+        const query = document.getElementById('searchInput').value.toLowerCase();
+        const rows = document.querySelectorAll('.account-row');
+
+        rows.forEach(row => {
+            const name = row.querySelector('.user-name').innerText.toLowerCase();
+            const email = row.querySelector('.user-email').innerText.toLowerCase();
+            const id = row.querySelector('.user-id').innerText.toLowerCase();
+
+            if (name.includes(query) || email.includes(query) || id.includes(query)) {
+                row.style.display = '';
+            } else {
+                row.style.display = 'none';
+            }
+        });
+    }
+</script>
+}

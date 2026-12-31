@@ -1,0 +1,63 @@
+@model SmartCafeteria.Models.RateItemViewModel
+@{
+    ViewData["Title"] = "Rate Menu Item";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="ticket-header-strip">
+            <h1 class="display-heading" style="font-size: 1.5rem;">RATE COMPLETED ORDER ITEM</h1>
+            <div class="mono-num" style="font-size: 0.85rem; color: #5A6B78;">
+                ORDER TICKET #<span class="mono-num">@Model.OrderTicketNo</span> &bull; FEEDBACK
+            </div>
+        </div>
+
+        <div class="p-4" style="background: #FFFFFF; border: 1px solid rgba(90, 107, 120, 0.2); border-radius: 2px;">
+            <div class="p-3 mb-4" style="background: #F4F6F5; border-left: 3px solid #14202B;">
+                <span class="stat-label">ITEM TO RATE:</span><br/>
+                <span class="fw-bold fs-5">@Model.MenuItemName</span>
+            </div>
+
+            <form asp-controller="Order" asp-action="RateItem" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="OrderId" />
+                <input type="hidden" asp-for="MenuItemId" />
+                <input type="hidden" asp-for="OrderTicketNo" />
+                <input type="hidden" asp-for="MenuItemName" />
+
+                <div asp-validation-summary="ModelOnly" class="validation-summary-errors mb-3"></div>
+
+                <div class="canteen-form-group">
+                    <label asp-for="Rating" for="Rating">NUMERICAL SCORE (1 TO 5 SCALE)</label>
+                    <select asp-for="Rating" id="Rating" class="canteen-select mono-num" style="font-size: 1rem; padding: 8px;">
+                        <option value="5">5 - Excellent (Highest Satisfaction)</option>
+                        <option value="4">4 - Very Good</option>
+                        <option value="3">3 - Satisfactory</option>
+                        <option value="2">2 - Needs Improvement</option>
+                        <option value="1">1 - Unsatisfactory</option>
+                    </select>
+                    <span asp-validation-for="Rating" class="field-validation-error"></span>
+                </div>
+
+                <div class="canteen-form-group">
+                    <label asp-for="Comment" for="Comment">OPTIONAL FEEDBACK COMMENT</label>
+                    <textarea asp-for="Comment" id="Comment" rows="4" class="canteen-textarea" placeholder="Provide feedback regarding taste, temperature, or portion size..."></textarea>
+                    <span asp-validation-for="Comment" class="field-validation-error"></span>
+                </div>
+
+                <div class="d-flex align-items-center justify-content-between pt-3 border-top" style="border-color: rgba(90, 107, 120, 0.2) !important;">
+                    <a asp-controller="Order" asp-action="History" class="canteen-btn canteen-btn-secondary">
+                        CANCEL
+                    </a>
+
+                    <button type="submit" class="canteen-btn canteen-btn-primary">
+                        SUBMIT RATING
+                    </button>
+                    <button type="reset" class="canteen-btn canteen-btn-secondary">
+                     Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

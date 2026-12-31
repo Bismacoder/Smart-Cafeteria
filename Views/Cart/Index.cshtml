@@ -1,0 +1,122 @@
+@model SmartCafeteria.Models.CartViewModel
+@{
+    ViewData["Title"] = "Pre-Order Cart";
+}
+
+<div class="ticket-header-strip d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+        <h1 class="display-heading" style="font-size: 1.75rem;">PRE-ORDER CART</h1>
+        <div class="mono-num" style="font-size: 0.85rem; color: #5A6B78;">
+            REVIEW SELECTED DISHES &amp; PROCEED TO CHECKOUT
+        </div>
+    </div>
+
+    <div class="d-flex align-items-center gap-2">
+        <a asp-controller="Menu" asp-action="Index" class="canteen-btn canteen-btn-secondary">
+            + ADD MORE ITEMS
+        </a>
+    </div>
+</div>
+
+@if (Model.CartItems == null || !Model.CartItems.Any())
+{
+    <div class="canteen-table-container p-5 text-center">
+        <div class="canteen-empty-state">
+            <p style="font-size: 1.1rem; color: #5A6B78; font-weight: 500;">Your cart is currently empty. Browse the menu to pick your meal.</p>
+            <a asp-controller="Menu" asp-action="Index" class="canteen-btn canteen-btn-primary mt-2">
+                BROWSE MENU CATALOG
+            </a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="canteen-table-container mb-4">
+        <table class="canteen-table" aria-label="Customer Shopping Cart">
+            <thead>
+                <tr>
+                    <th>ITEM NAME</th>
+                    <th>UNIT PRICE</th>
+                    <th class="text-center">QUANTITY</th>
+                    <th class="text-end">SUBTOTAL</th>
+                    <th class="text-end">ACTIONS</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.CartItems)
+                {
+                    decimal lineSubTotal = item.Quantity * item.UnitPrice;
+                    bool isAvailable = item.MenuItem?.IsAvailable ?? true;
+
+                    <tr style="@(!isAvailable ? "background-color: rgba(176, 58, 46, 0.05);" : "")">
+                        <td>
+                            <div class="fw-semibold">@item.MenuItem?.Name</div>
+                            @if (!isAvailable)
+                            {
+                                <span class="swatch-status out" style="font-size: 0.75rem;">
+                                    <span class="swatch-square out"></span>
+                                    UNAVAILABLE - PLEASE REMOVE BEFORE CHECKOUT
+                                </span>
+                            }
+                        </td>
+                        <td class="mono-num price-tag">$@item.UnitPrice.ToString("F2")</td>
+                        <td class="text-center">
+                            <div class="d-inline-flex align-items-center gap-2">
+                                <form asp-controller="Cart" asp-action="UpdateQuantity" method="post" style="display:inline;">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="cartItemId" value="@item.Id" />
+                                    <input type="hidden" name="change" value="-1" />
+                                    <button type="submit" class="canteen-btn canteen-btn-secondary" style="padding: 2px 8px; font-size: 0.8rem;" aria-label="Decrease quantity">-</button>
+                                </form>
+
+                                <span class="mono-num px-2 fw-bold" style="font-size: 1rem;">@item.Quantity</span>
+
+                                <form asp-controller="Cart" asp-action="UpdateQuantity" method="post" style="display:inline;">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="cartItemId" value="@item.Id" />
+                                    <input type="hidden" name="change" value="1" />
+                                    <button type="submit" class="canteen-btn canteen-btn-secondary" style="padding: 2px 8px; font-size: 0.8rem;" aria-label="Increase quantity">+</button>
+                                </form>
+                            </div>
+                        </td>
+                        <td class="text-end mono-num price-tag fw-bold">$@lineSubTotal.ToString("F2")</td>
+                        <td class="text-end">
+                            <form asp-controller="Cart" asp-action="RemoveItem" method="post" style="display:inline;">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="cartItemId" value="@item.Id" />
+                                <button type="submit" class="canteen-btn canteen-btn-danger" style="padding: 2px 8px; font-size: 0.75rem;">REMOVE</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Running Total & Checkout Actions -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between p-4" style="background: #FFFFFF; border: 1px solid rgba(90, 107, 120, 0.2); border-radius: 2px;">
+        <div>
+            <span class="stat-label me-2">TOTAL AMOUNT:</span>
+            <span class="stat-value mono-num price-tag" style="font-size: 1.5rem; color: #14202B;">$@Model.TotalAmount.ToString("F2")</span>
+        </div>
+
+        <div class="d-flex align-items-center gap-3">
+            <a asp-controller="Menu" asp-action="Index" class="canteen-btn canteen-btn-secondary">
+                CONTINUE SHOPPING
+            </a>
+
+            @if (Model.CartItems.Any(i => i.MenuItem != null && !i.MenuItem.IsAvailable))
+            {
+                <button class="canteen-btn canteen-btn-primary" disabled style="opacity: 0.5; cursor: not-allowed;" title="Remove unavailable items before checkout">
+                    PROCEED TO CHECKOUT
+                </button>
+            }
+            else
+            {
+                <a asp-controller="Checkout" asp-action="Index" class="canteen-btn canteen-btn-primary">
+                    PROCEED TO CHECKOUT
+                </a>
+            }
+        </div>
+    </div>
+}

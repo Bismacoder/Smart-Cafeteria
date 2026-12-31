@@ -1,0 +1,81 @@
+@model SmartCafeteria.Models.CheckoutViewModel
+@{
+    ViewData["Title"] = "Pre-Order Checkout";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="ticket-header-strip">
+            <h1 class="display-heading" style="font-size: 1.6rem;">PRE-ORDER CHECKOUT & PICKUP SLOT</h1>
+            <div class="mono-num" style="font-size: 0.85rem; color: #5A6B78;">
+                CANTEEN TICKET ISSUANCE &bull; SCHEDULED PICKUP
+            </div>
+        </div>
+
+        <div class="p-4 mb-4" style="background: #FFFFFF; border: 1px solid rgba(90, 107, 120, 0.2); border-radius: 2px;">
+            <h2 class="display-heading mb-3" style="font-size: 1.15rem;">ORDER TICKET LINE ITEMS</h2>
+
+            <div class="canteen-table-container mb-4">
+                <table class="canteen-table" aria-label="Order Items Summary">
+                    <thead>
+                        <tr>
+                            <th>ITEM NAME</th>
+                            <th class="text-center">QTY</th>
+                            <th class="text-end">UNIT PRICE</th>
+                            <th class="text-end">SUBTOTAL ($ MONO)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.CartItems)
+                        {
+                            decimal lineSubTotal = item.Quantity * item.UnitPrice;
+                            <tr>
+                                <td style="font-weight: 500;">@item.MenuItem?.Name</td>
+                                <td class="text-center mono-num">@item.Quantity</td>
+                                <td class="text-end mono-num">$@item.UnitPrice.ToString("F2")</td>
+                                <td class="text-end mono-num price-tag">$@lineSubTotal.ToString("F2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="d-flex justify-content-end mb-4">
+                <div class="text-end">
+                    <span class="stat-label me-2">TOTAL AMOUNT DUE:</span>
+                    <span class="stat-value mono-num price-tag" style="font-size: 1.4rem;">$@Model.TotalAmount.ToString("F2")</span>
+                </div>
+            </div>
+
+            <form asp-controller="Checkout" asp-action="ConfirmOrder" method="post">
+                @Html.AntiForgeryToken()
+                
+                <div asp-validation-summary="ModelOnly" class="validation-summary-errors mb-3"></div>
+
+                <div class="canteen-form-group">
+                    <label asp-for="SelectedTimeSlot" for="SelectedTimeSlot">PICKUP TIME SLOT (FUTURE SLOTS ONLY)</label>
+                    <select asp-for="SelectedTimeSlot" id="SelectedTimeSlot" class="canteen-select mono-num" style="font-size: 1rem; padding: 10px;">
+                        @foreach (var slot in Model.AvailableTimeSlots)
+                        {
+                            <option value="@slot">@slot (SCHEDULED PICKUP)</option>
+                        }
+                    </select>
+                    <span asp-validation-for="SelectedTimeSlot" class="field-validation-error"></span>
+                    <div class="mono-num mt-1" style="font-size: 0.78rem; color: #5A6B78;">
+                        * Past time slots are automatically excluded by server rules.
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center justify-content-between pt-3 border-top" style="border-color: rgba(90, 107, 120, 0.2) !important;">
+                    <a asp-controller="Cart" asp-action="Index" class="canteen-btn canteen-btn-secondary">
+                        RETURN TO CART
+                    </a>
+
+                    <button type="submit" class="canteen-btn canteen-btn-primary">
+                        PLACE ORDER
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

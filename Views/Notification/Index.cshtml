@@ -1,0 +1,66 @@
+@model IEnumerable<SmartCafeteria.Models.Notification>
+@{
+    ViewData["Title"] = "In-App Notifications";
+    int unreadCount = Model.Count(n => !n.IsRead);
+}
+
+<div class="ticket-header-strip d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <div>
+        <h1 class="display-heading" style="font-size: 1.75rem;">IN-APP NOTIFICATIONS (<span class="mono-num">@unreadCount UNREAD</span>)</h1>
+        <div class="mono-num" style="font-size: 0.85rem; color: #5A6B78;">
+            PRE-ORDER ALERTS & KITCHEN STATUS MESSAGES
+        </div>
+    </div>
+
+    @if (unreadCount > 0)
+    {
+        <form asp-controller="Notification" asp-action="MarkAllAsRead" method="post" style="display:inline;">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="canteen-btn canteen-btn-secondary">
+                MARK ALL AS READ
+            </button>
+        </form>
+    }
+</div>
+
+<div class="p-4 mb-4" style="background: #FFFFFF; border: 1px solid rgba(90, 107, 120, 0.2); border-radius: 2px;">
+    @if (!Model.Any())
+    {
+        <div class="canteen-empty-state py-4">
+            <p>No in-app notifications recorded.</p>
+        </div>
+    }
+    else
+    {
+        <div class="list-group list-group-flush">
+            @foreach (var item in Model)
+            {
+                <div class="p-3 mb-2 d-flex flex-wrap align-items-center justify-content-between gap-3" style="background-color: @(!item.IsRead ? "rgba(20, 32, 43, 0.04)" : "#F4F6F5"); border-left: 4px solid @(!item.IsRead ? "#14202B" : "#5A6B78"); border-radius: 2px;">
+                    <div>
+                        <div class="fw-semibold" style="color: #14202B; font-size: 1rem;">
+                            @item.Message
+                        </div>
+                        <div class="mono-num timestamp text-muted mt-1" style="font-size: 0.78rem;">
+                            @item.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")
+                        </div>
+                    </div>
+
+                    @if (!item.IsRead)
+                    {
+                        <form asp-controller="Notification" asp-action="MarkAsRead" method="post" style="display:inline;">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@item.Id" />
+                            <button type="submit" class="canteen-btn canteen-btn-secondary" style="padding: 2px 8px; font-size: 0.75rem;">
+                                MARK AS READ
+                            </button>
+                        </form>
+                    }
+                    else
+                    {
+                        <span class="mono-num text-muted" style="font-size: 0.75rem;">READ</span>
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>

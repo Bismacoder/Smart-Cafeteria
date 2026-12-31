@@ -1,0 +1,92 @@
+@model SmartCafeteria.Models.Order
+@{
+    ViewData["Title"] = "Kitchen Ticket Detail";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="ticket-header-strip">
+            <h1 class="display-heading" style="font-size: 1.6rem;">KITCHEN ORDER TICKET #<span class="mono-num">@Model.OrderTicketNo</span></h1>
+            <div class="mono-num" style="font-size: 0.85rem; color: #5A6B78;">
+                CUSTOMER: @Model.CustomerName &bull; PICKUP TIME: @Model.PickupTime.ToString("yyyy-MM-dd HH:mm")
+            </div>
+        </div>
+
+        <div class="p-4 mb-4" style="background: #FFFFFF; border: 1px solid rgba(90, 107, 120, 0.2); border-radius: 2px;">
+            <div class="mb-3">
+                <span class="stat-label">CURRENT KITCHEN STATUS:</span>
+                <span class="stat-value mono-num text-uppercase ms-2">@Model.Status</span>
+            </div>
+
+            @await Html.PartialAsync("_OrderStatusTracker", Model.Status)
+
+            <h2 class="display-heading mb-3" style="font-size: 1.15rem;">PREPARATION LINE ITEMS</h2>
+
+            <div class="canteen-table-container mb-4">
+                <table class="canteen-table" aria-label="Kitchen Ticket Line Items Breakdown">
+                    <thead>
+                        <tr>
+                            <th>QTY</th>
+                            <th>ITEM NAME</th>
+                            <th class="text-end">UNIT PRICE</th>
+                            <th class="text-end">SUBTOTAL</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.OrderItems)
+                        {
+                            <tr>
+                                <td class="mono-num fw-bold fs-5 text-center" style="width: 80px;">@item.Quantity</td>
+                                <td style="font-weight: 600; font-size: 1.05rem;">@item.ItemName</td>
+                                <td class="text-end mono-num">$@item.UnitPrice.ToString("F2")</td>
+                                <td class="text-end mono-num price-tag">$@item.SubTotal.ToString("F2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="d-flex align-items-center justify-content-between pt-3 border-top" style="border-color: rgba(90, 107, 120, 0.2) !important;">
+                <a asp-controller="Kitchen" asp-action="Queue" class="canteen-btn canteen-btn-secondary">
+                    RETURN TO QUEUE
+                </a>
+
+                <div class="d-flex gap-2">
+                    @if (Model.Status == "Pending")
+                    {
+                        <form asp-controller="Kitchen" asp-action="AdvanceStatus" method="post" style="display:inline;">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="orderId" value="@Model.Id" />
+                            <input type="hidden" name="nextStatus" value="Preparing" />
+                            <button type="submit" class="canteen-btn canteen-btn-primary">
+                                MARK AS PREPARING
+                            </button>
+                        </form>
+                    }
+                    else if (Model.Status == "Preparing")
+                    {
+                        <form asp-controller="Kitchen" asp-action="AdvanceStatus" method="post" style="display:inline;">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="orderId" value="@Model.Id" />
+                            <input type="hidden" name="nextStatus" value="Ready" />
+                            <button type="submit" class="canteen-btn canteen-btn-success">
+                                MARK AS READY
+                            </button>
+                        </form>
+                    }
+                    else if (Model.Status == "Ready")
+                    {
+                        <form asp-controller="Kitchen" asp-action="AdvanceStatus" method="post" style="display:inline;">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="orderId" value="@Model.Id" />
+                            <input type="hidden" name="nextStatus" value="Completed" />
+                            <button type="submit" class="canteen-btn canteen-btn-primary">
+                                MARK AS COMPLETED
+                            </button>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

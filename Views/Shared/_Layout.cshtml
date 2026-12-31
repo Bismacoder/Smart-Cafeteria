@@ -1,0 +1,145 @@
+@inject SmartCafeteria.Data.CafeteriaDbContext DbContext
+@inject Microsoft.AspNetCore.Http.IHttpContextAccessor HttpContextAccessor
+@{
+    int unreadNotificationsCount = 0;
+    int cartItemsCount = 0;
+    
+    if (User.Identity != null && User.Identity.IsAuthenticated)
+    {
+        var userIdClaim = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (int.TryParse(userIdClaim, out int userId))
+        {
+            unreadNotificationsCount = DbContext.Notifications.Count(n => n.UserId == userId && !n.IsRead);
+            var cart = DbContext.Carts.FirstOrDefault(c => c.UserId == userId);
+            if (cart != null)
+            {
+                cartItemsCount = DbContext.CartItems.Where(ci => ci.CartId == cart.Id).Sum(ci => ci.Quantity);
+            }
+        }
+    }
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Cafeteria Pre-Order System</title>
+    
+    <!-- Google Fonts: Barlow Condensed (Display), IBM Plex Sans (Body), IBM Plex Mono (Prices/Counts/IDs) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+    
+    <!-- Bootstrap 5 Grid and Utilities Only -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-grid.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-utilities.min.css" />
+    
+    <!-- SignalR Client Script -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
+
+    <!-- Custom Design System: Canteen Printed Menu Board & Ticket Aesthetic -->
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="canteen-header">
+        <div class="container">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                <a asp-controller="Menu" asp-action="Index" class="brand-stamp">
+                    <span>CAFETERIA</span>
+                    <span class="brand-badge">PRE-ORDER SYSTEM</span>
+                </a>
+
+                <nav class="d-flex flex-wrap align-items-center gap-2" aria-label="Main Navigation">
+                    <a asp-controller="Menu" asp-action="Index" class="canteen-nav-link @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Menu" ? "active" : "")">
+                        MENU BROWSE
+                    </a>
+
+                    @if (User.Identity != null && User.Identity.IsAuthenticated)
+                    {
+                        <a asp-controller="Cart" asp-action="Index" class="canteen-nav-link @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Cart" ? "active" : "")">
+                            CART <span class="mono-num">(@cartItemsCount)</span>
+                        </a>
+                        <a asp-controller="Order" asp-action="Track" class="canteen-nav-link @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Order" && ViewContext.RouteData.Values["Action"]?.ToString() == "Track" ? "active" : "")">
+                            TRACK ORDER
+                        </a>
+                        <a asp-controller="Order" asp-action="History" class="canteen-nav-link @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Order" && ViewContext.RouteData.Values["Action"]?.ToString() == "History" ? "active" : "")">
+                            ORDER HISTORY
+                        </a>
+                        <a asp-controller="Notification" asp-action="Index" class="canteen-nav-link @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Notification" ? "active" : "")">
+                            NOTIFICATIONS <span class="mono-num">(@unreadNotificationsCount)</span>
+                        </a>
+
+                        @if (User.IsInRole("Staff"))
+                        {
+                            <a asp-controller="Kitchen" asp-action="Queue" class="canteen-nav-link @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Kitchen" ? "active" : "")">
+                                KITCHEN QUEUE
+                            </a>
+                            <a asp-controller="Staff" asp-action="Index" class="canteen-nav-link @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Staff" ? "active" : "")">
+                                MENU MANAGEMENT
+                            </a>
+                        }
+
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <a asp-controller="Admin" asp-action="StaffAccounts" class="canteen-nav-link @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Admin" ? "active" : "")">
+                                ADMIN CONSOLE
+                            </a>
+                        }
+                    }
+                    else
+                    {
+                        <a asp-controller="Account" asp-action="CustomerLogin" class="canteen-nav-link">CUSTOMER LOGIN</a>
+                        <a asp-controller="Account" asp-action="CustomerRegister" class="canteen-nav-link">REGISTER</a>
+                        <a asp-controller="Account" asp-action="StaffLogin" class="canteen-nav-link">STAFF LOGIN</a>
+                        <a asp-controller="Account" asp-action="AdminLogin" class="canteen-nav-link">ADMIN LOGIN</a>
+                    }
+                </nav>
+
+                <div class="user-status-strip">
+                    @if (User.Identity != null && User.Identity.IsAuthenticated)
+                    {
+                        <span>USER: @(User.Identity?.Name?.ToUpper() ?? "USER") (@(User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value?.ToUpper() ?? "CUSTOMER"))</span>
+                        <a asp-controller="Account" asp-action="Logout" class="canteen-btn canteen-btn-secondary py-1 px-2 text-white border-light" style="font-size: 0.75rem;">
+                            SIGN OUT
+                        </a>
+                    }
+                    else
+                    {
+                        <span>GUEST VISITOR</span>
+                    }
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="py-4" id="main-content" role="main">
+        <div class="container">
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="canteen-alert canteen-alert-success" role="alert">
+                    <strong>SYSTEM STATUS:</strong> @TempData["SuccessMessage"]
+                </div>
+            }
+
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="canteen-alert canteen-alert-danger" role="alert">
+                    <strong>ATTENTION:</strong> @TempData["ErrorMessage"]
+                </div>
+            }
+
+            @RenderBody()
+        </div>
+    </main>
+
+    <footer class="py-4 mt-auto border-top text-center" style="border-color: rgba(90, 107, 120, 0.2) !important;">
+        <div class="container">
+            <span class="mono-num" style="font-size: 0.8rem; color: #5A6B78;">
+                CAFETERIA PRE-ORDER SYSTEM &bull; ASP.NET CORE MVC
+            </span>
+        </div>
+    </footer>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

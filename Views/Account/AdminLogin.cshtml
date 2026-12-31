@@ -1,0 +1,51 @@
+@model SmartCafeteria.Models.AdminLoginViewModel
+@{
+    ViewData["Title"] = "Admin Login";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-5 col-md-7">
+        <div class="ticket-header-strip">
+            <h1 class="display-heading" style="font-size: 1.5rem;">ADMINISTRATOR LOGIN</h1>
+            <div class="mono-num" style="font-size: 0.85rem; color: #5A6B78;">
+                USER &amp; CUSTOMER ACCOUNT APPROVAL PORTAL
+            </div>
+        </div>
+
+        <div class="p-4" style="background: #FFFFFF; border: 1px solid rgba(90, 107, 120, 0.2); border-radius: 2px;">
+            <form asp-controller="Account" asp-action="AdminLogin" method="post" autocomplete="off">
+                @Html.AntiForgeryToken()
+                
+                <div asp-validation-summary="ModelOnly" class="validation-summary-errors mb-3"></div>
+
+                <div class="canteen-form-group">
+                    <label asp-for="Email" for="Email">ADMINISTRATOR EMAIL</label>
+                    <input asp-for="Email" id="Email" type="email" class="canteen-input" autocomplete="off" value="" />
+                    <span asp-validation-for="Email" class="field-validation-error"></span>
+                </div>
+
+                <div class="canteen-form-group mb-4">
+                    <label asp-for="Password" for="Password">ADMINISTRATOR PASSWORD</label>
+                    <input asp-for="Password" id="Password" type="password" class="canteen-input" autocomplete="new-password" value="" />
+                    <span asp-validation-for="Password" class="field-validation-error"></span>
+                </div>
+
+                <button type="submit" class="canteen-btn canteen-btn-primary w-100 py-2">
+                    SIGN IN TO ADMIN CONSOLE
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    function clearLoginFields() {
+        var email = document.getElementById("Email");
+        var pass = document.getElementById("Password");
+        if (email) email.value = "";
+        if (pass) pass.value = "";
+    }
+    window.addEventListener("pageshow", clearLoginFields);
+    document.addEventListener("DOMContentLoaded", clearLoginFields);
+    setTimeout(clearLoginFields, 100);
+</script>

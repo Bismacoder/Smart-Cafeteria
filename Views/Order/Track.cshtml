@@ -1,0 +1,184 @@
+@model SmartCafeteria.Models.Order
+@{
+    ViewData["Title"] = "Order Tracking";
+}
+
+<div class="ticket-header-strip d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+    <div>
+        <h1 class="display-heading" style="font-size: 1.75rem;">ORDER TRACKING &bull; TICKET #<span class="mono-num">@Model.OrderTicketNo</span></h1>
+        <div class="mono-num" style="font-size: 0.85rem; color: #5A6B78;">
+            ORDER STATUS &bull; SCHEDULED PICKUP DETAILS
+        </div>
+    </div>
+
+    <div class="d-flex align-items-center gap-2">
+        <a asp-controller="Order" asp-action="History" class="canteen-btn canteen-btn-secondary">
+            ORDER HISTORY
+        </a>
+    </div>
+</div>
+
+<!-- Four-Step Horizontal Status Tracker Component -->
+<div id="tracker-container">
+    @await Html.PartialAsync("_OrderStatusTracker", Model.Status)
+</div>
+
+<!-- Dynamic Countdown & Live Status Box -->
+<div class="p-3 mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2 rounded" style="background: #14202B; color: #FFFFFF;">
+    <div>
+        <span class="mono-num text-white-50" style="font-size: 0.8rem;">ESTIMATED SCHEDULED PICKUP:</span>
+        <div class="fw-bold fs-5 mono-num">@Model.PickupTime.ToString("HH:mm") (@Model.PickupTime.ToString("dd-MMM-yyyy"))</div>
+    </div>
+    <div class="text-end">
+        <span class="mono-num text-white-50" style="font-size: 0.8rem;">COUNTDOWN:</span>
+        <div class="fw-bold fs-5 mono-num text-warning" id="pickupCountdown">Calculating...</div>
+    </div>
+</div>
+
+<!-- Order Ticket Detail Container -->
+<div class="p-4 mb-4" style="background: #FFFFFF; border: 1px solid rgba(90, 107, 120, 0.2); border-radius: 2px;">
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <span class="stat-label">ORDER TICKET NO:</span><br/>
+            <span class="stat-value mono-num" id="ticketNoDisplay">@Model.OrderTicketNo</span>
+        </div>
+        <div class="col-md-4">
+            <span class="stat-label">CUSTOMER NAME:</span><br/>
+            <span class="stat-value mono-num">@Model.CustomerName</span>
+        </div>
+        <div class="col-md-4">
+            <span class="stat-label">CURRENT STATUS:</span><br/>
+            <span class="stat-value mono-num text-uppercase" id="statusTextDisplay">@Model.Status</span>
+        </div>
+    </div>
+
+    <h2 class="display-heading mb-3" style="font-size: 1.15rem;">ORDERED LINE ITEMS</h2>
+
+    <div class="canteen-table-container mb-3">
+        <table class="canteen-table" aria-label="Order Items Detail">
+            <thead>
+                <tr>
+                    <th>ITEM NAME</th>
+                    <th class="text-center">QTY</th>
+                    <th class="text-end">UNIT PRICE</th>
+                    <th class="text-end">SUBTOTAL</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.OrderItems)
+                {
+                    <tr>
+                        <td style="font-weight: 500;">@item.ItemName</td>
+                        <td class="text-center mono-num">@item.Quantity</td>
+                        <td class="text-end mono-num">$@item.UnitPrice.ToString("F2")</td>
+                        <td class="text-end mono-num price-tag">$@item.SubTotal.ToString("F2")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center pt-3 border-top gap-2" style="border-color: rgba(90, 107, 120, 0.2) !important;">
+        <span class="mono-num" style="font-size: 0.8rem; color: #5A6B78;">
+            PLACED ON: @Model.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")
+        </span>
+        <div class="d-flex align-items-center gap-3">
+            <div>
+                <span class="stat-label me-2">TOTAL PAID:</span>
+                <span class="stat-value mono-num price-tag" style="font-size: 1.25rem;">$@Model.TotalAmount.ToString("F2")</span>
+            </div>
+            <form asp-controller="Order" asp-action="QuickReorder" method="post" style="display:inline;">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="orderId" value="@Model.Id" />
+                <button type="submit" class="canteen-btn canteen-btn-secondary" style="padding: 4px 10px; font-size: 0.8rem;">
+                    ⚡ REORDER AGAIN
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const orderId = @Model.Id;
+        const currentTicketNo = "@Model.OrderTicketNo";
+        const pickupTarget = new Date("@Model.PickupTime.ToString("yyyy-MM-ddTHH:mm:ss")").getTime();
+
+        function updateCountdown() {
+            const now = new Date().getTime();
+            const distance = pickupTarget - now;
+            const el = document.getElementById("pickupCountdown");
+            if (!el) return;
+
+            if (distance < 0) {
+                el.innerText = "READY FOR PICKUP";
+                el.className = "fw-bold fs-5 mono-num text-success";
+            } else {
+                const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+                el.innerText = `${minutes}m ${seconds}s`;
+            }
+        }
+        setInterval(updateCountdown, 1000);
+        updateCountdown();
+
+        // SignalR Connection
+        const connection = new signalR.HubConnectionBuilder()
+            .withUrl("/cafeteriaHub")
+            .withAutomaticReconnect()
+            .build();
+
+        connection.start().then(function () {
+            connection.invoke("JoinOrderGroup", orderId.toString());
+        }).catch(function (err) {
+            console.warn("SignalR connection failed. Falling back to 10s AJAX polling.", err);
+        });
+
+        connection.on("OrderStatusUpdated", function (data) {
+            if (data.orderId == orderId) {
+                updateTracker(data.status);
+            }
+        });
+
+        // 10-second AJAX polling fallback
+        setInterval(function() {
+            fetch('/Order/StatusJson/' + orderId)
+                .then(response => response.json())
+                .then(data => {
+                    if (data && data.status) {
+                        updateTracker(data.status);
+                    }
+                })
+                .catch(err => console.error("AJAX poll error", err));
+        }, 10000);
+
+        function updateTracker(newStatus) {
+            document.getElementById('statusTextDisplay').innerText = newStatus.toUpperCase();
+            
+            const steps = ["Pending", "Preparing", "Ready", "Completed"];
+            const stepIndex = steps.indexOf(newStatus) + 1;
+            const squares = document.querySelectorAll('.order-tracker-horizontal .status-square');
+            const labels = document.querySelectorAll('.order-tracker-horizontal .tracker-label');
+
+            squares.forEach((sq, idx) => {
+                if (idx < stepIndex) {
+                    sq.className = 'status-square filled';
+                    sq.style.backgroundColor = '#14202B';
+                    sq.style.borderColor = '#14202B';
+                } else {
+                    sq.className = 'status-square outlined';
+                    sq.style.backgroundColor = 'transparent';
+                    sq.style.border = '2px solid #5A6B78';
+                }
+            });
+
+            labels.forEach((lbl, idx) => {
+                if (idx < stepIndex) {
+                    lbl.style.color = '#14202B';
+                } else {
+                    lbl.style.color = '#5A6B78';
+                }
+            });
+        }
+    </script>
+}

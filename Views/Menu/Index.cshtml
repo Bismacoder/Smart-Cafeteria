@@ -1,0 +1,163 @@
+@model SmartCafeteria.Models.MenuBrowseViewModel
+@{
+    ViewData["Title"] = "Menu Browse";
+}
+
+<!-- Top Header Strip -->
+<div class="ticket-header-strip d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+        <h1 class="display-heading" style="font-size: 1.75rem;">CAFETERIA MENU</h1>
+        <div class="mono-num" style="font-size: 0.85rem; color: #5A6B78;">
+            FRESH MEALS &amp; BEVERAGES AVAILABLE FOR PRE-ORDER
+        </div>
+    </div>
+
+    <div class="d-flex align-items-center gap-2">
+        @if (User.Identity != null && User.Identity.IsAuthenticated)
+        {
+            <a asp-controller="Cart" asp-action="Index" class="canteen-btn canteen-btn-primary">
+                VIEW CART &amp; CHECKOUT
+            </a>
+        }
+        else
+        {
+            <a asp-controller="Account" asp-action="CustomerLogin" class="canteen-btn canteen-btn-secondary">
+                SIGN IN TO ORDER
+            </a>
+        }
+    </div>
+</div>
+
+<!-- Filter & Search Controls Strip -->
+<div class="mb-4 p-3" style="background-color: #FFFFFF; border: 1px solid rgba(90, 107, 120, 0.2); border-radius: 2px;">
+    <form method="get" asp-controller="Menu" asp-action="Index" class="row g-3 align-items-center">
+        <!-- Category filter buttons -->
+        <div class="col-lg-5">
+            <div class="d-flex flex-wrap align-items-center gap-1">
+                <span class="stat-label me-1">CATEGORY:</span>
+                <a asp-controller="Menu" asp-action="Index" asp-route-category="All" asp-route-sortBy="@Model.SortBy" asp-route-search="@Model.SearchKeyword" class="canteen-btn @(Model.SelectedCategory == "All" ? "canteen-btn-primary" : "canteen-btn-secondary")" style="padding: 4px 10px; font-size: 0.82rem;">
+                    ALL
+                </a>
+                @foreach (var cat in Model.Categories)
+                {
+                    <a asp-controller="Menu" asp-action="Index" asp-route-category="@cat" asp-route-sortBy="@Model.SortBy" asp-route-search="@Model.SearchKeyword" class="canteen-btn @(Model.SelectedCategory == cat ? "canteen-btn-primary" : "canteen-btn-secondary")" style="padding: 4px 10px; font-size: 0.82rem;">
+                        @cat.ToUpper()
+                    </a>
+                }
+            </div>
+        </div>
+
+        <!-- Keyword search -->
+        <div class="col-lg-4">
+            <input type="hidden" name="category" value="@Model.SelectedCategory" />
+            <input type="text" name="search" value="@Model.SearchKeyword" placeholder="Search dish name or description..." class="canteen-input" id="searchKeyword" aria-label="Keyword search" />
+        </div>
+
+        <!-- Sort options -->
+        <div class="col-lg-3 d-flex align-items-center gap-2">
+            <select name="sortBy" class="canteen-select" onchange="this.form.submit()" aria-label="Sort options">
+                <option value="default" selected="@(Model.SortBy == "default")">Sort: Default</option>
+                <option value="price_asc" selected="@(Model.SortBy == "price_asc")">Sort: Price (Low to High)</option>
+                <option value="price_desc" selected="@(Model.SortBy == "price_desc")">Sort: Price (High to Low)</option>
+                <option value="popularity" selected="@(Model.SortBy == "popularity")">Sort: Popularity</option>
+                <option value="rating" selected="@(Model.SortBy == "rating")">Sort: Customer Rating</option>
+            </select>
+            <button type="submit" class="canteen-btn canteen-btn-secondary" style="padding: 4px 10px; font-size: 0.82rem;">APPLY</button>
+        </div>
+    </form>
+</div>
+
+<!-- Printed Menu Board Container -->
+<div class="menu-board-container">
+    @if (!Model.Items.Any())
+    {
+        <div class="canteen-empty-state">
+            <p>No menu items matched your selected filter criteria.</p>
+            <a asp-controller="Menu" asp-action="Index" class="canteen-btn canteen-btn-primary">
+                RESET FILTERS &amp; VIEW ALL DISHES
+            </a>
+        </div>
+    }
+    else
+    {
+        var groupedItems = Model.Items.GroupBy(x => x.MenuItem.Category).OrderBy(g => g.Key);
+
+        foreach (var group in groupedItems)
+        {
+            <div class="menu-category-section">
+                <h2 class="category-title">@group.Key</h2>
+
+                @foreach (var itemVm in group)
+                {
+                    var item = itemVm.MenuItem;
+
+                    <div class="menu-board-line">
+                        <div class="menu-item-info">
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                <span class="menu-item-title">@item.Name</span>
+                                
+                                @if (item.IsAvailable)
+                                {
+                                    <span class="swatch-status available">
+                                        <span class="swatch-square available"></span>
+                                        AVAILABLE
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="swatch-status out">
+                                        <span class="swatch-square out"></span>
+                                        UNAVAILABLE
+                                    </span>
+                                }
+                            </div>
+
+                            @if (!string.IsNullOrEmpty(item.Description))
+                            {
+                                <span class="menu-item-desc">@item.Description</span>
+                            }
+                        </div>
+
+                        <!-- Dot Leaders -->
+                        <div class="menu-board-dots"></div>
+
+                        <div class="menu-board-right">
+                            <span class="menu-board-price">$@item.Price.ToString("F2")</span>
+
+                            <div class="ms-3">
+                                @if (item.IsAvailable)
+                                {
+                                    @if (User.Identity != null && User.Identity.IsAuthenticated)
+                                    {
+                                        <form asp-controller="Cart" asp-action="AddToCart" method="post" style="display:inline;">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="menuItemId" value="@item.Id" />
+                                            <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
+                                            <button type="submit" class="canteen-btn canteen-btn-primary" style="padding: 4px 12px; font-size: 0.82rem;">
+                                                + ADD TO CART
+                                            </button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <a asp-controller="Account" asp-action="CustomerLogin" class="canteen-btn canteen-btn-secondary" style="padding: 4px 10px; font-size: 0.82rem;">
+                                            LOGIN TO ORDER
+                                        </a>
+                                    }
+                                }
+                                else
+                                {
+                                    <button class="canteen-btn canteen-btn-secondary" disabled style="padding: 4px 10px; font-size: 0.82rem; opacity: 0.6; cursor: not-allowed;">
+                                        UNAVAILABLE
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    }
+</div>
+
+    ↑

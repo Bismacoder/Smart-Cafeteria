@@ -1,0 +1,107 @@
+@model SmartCafeteria.Models.SmartCustomerInsightsViewModel
+@{
+    ViewData["Title"] = "Customer Insights & Spending";
+}
+
+<div class="ticket-header-strip d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+        <h1 class="display-heading" style="font-size: 1.75rem;">SMART CUSTOMER INSIGHTS & NUTRITION</h1>
+        <div class="mono-num" style="font-size: 0.85rem; color: #5A6B78;">
+            AI SPENDING HABITS &bull; NUTRITION PROFILE &bull; TICKET SUMMARY
+        </div>
+    </div>
+
+    <div class="d-flex align-items-center gap-2">
+        <a asp-controller="Menu" asp-action="Index" class="canteen-btn canteen-btn-primary">
+            BROWSE MENU
+        </a>
+        <a asp-controller="Order" asp-action="History" class="canteen-btn canteen-btn-secondary">
+            ORDER HISTORY
+        </a>
+    </div>
+</div>
+
+<!-- Metrics Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3 col-sm-6">
+        <div class="smart-metric-card">
+            <span class="stat-label">TOTAL ORDERS</span>
+            <div class="smart-metric-val mt-2">@Model.TotalOrdersPlaced</div>
+            <span class="text-muted" style="font-size: 0.8rem;">Lifetime completed orders</span>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="smart-metric-card">
+            <span class="stat-label">TOTAL EXPENDITURE</span>
+            <div class="smart-metric-val mt-2 price-tag">$@Model.TotalSpent.ToString("F2")</div>
+            <span class="text-muted" style="font-size: 0.8rem;">Cumulative canteen spend</span>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="smart-metric-card">
+            <span class="stat-label">AVG. TICKET SPEND</span>
+            <div class="smart-metric-val mt-2 price-tag">$@Model.AverageOrderValue.ToString("F2")</div>
+            <span class="text-muted" style="font-size: 0.8rem;">Average spend per order</span>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="smart-metric-card">
+            <span class="stat-label">DIET PROFILE</span>
+            <div class="smart-metric-val mt-2" style="font-size: 1.15rem; color: #1E7A46;">@Model.DietInsight</div>
+            <span class="text-muted" style="font-size: 0.8rem;">Based on ordering patterns</span>
+        </div>
+    </div>
+</div>
+
+<!-- Favorite Dish & Recommendations -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-5">
+        <div class="p-4 bg-white border rounded h-100">
+            <h2 class="display-heading mb-3" style="font-size: 1.2rem;">⭐ YOUR MOST ORDERED FAVORITE</h2>
+            
+            @if (Model.FavoriteItemCount > 0)
+            {
+                <div class="p-3 mb-3 rounded" style="background: #F4F6F5; border-left: 4px solid var(--canteen-ink);">
+                    <div class="fw-bold fs-5">@Model.FavoriteItemName</div>
+                    <div class="mono-num text-muted mt-1" style="font-size: 0.85rem;">
+                        Ordered @Model.FavoriteItemCount times in total
+                    </div>
+                </div>
+                <p class="text-muted" style="font-size: 0.88rem;">
+                    You consistently enjoy this dish! Click reorder anytime directly from your order tracking or menu banner.
+                </p>
+            }
+            else
+            {
+                <p class="text-muted">You have not completed any orders yet. Once you place orders, your favorite food insights will appear here!</p>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="p-4 bg-white border rounded h-100">
+            <h2 class="display-heading mb-3" style="font-size: 1.2rem;">🤖 AI RECOMMENDED NEXT MEALS</h2>
+            <div class="row g-2">
+                @foreach (var rec in Model.RecommendedForYou)
+                {
+                    <div class="col-md-4">
+                        <div class="p-2 border rounded text-center h-100 d-flex flex-column justify-content-between" style="background: #FAFAFA;">
+                            <div>
+                                <span class="badge bg-light text-dark border mono-num" style="font-size: 0.7rem;">@rec.Category</span>
+                                <div class="fw-bold mt-1" style="font-size: 0.85rem;">@rec.Name</div>
+                                <div class="mono-num price-tag text-dark fw-bold my-1">$@rec.Price.ToString("F2")</div>
+                            </div>
+                            <form asp-controller="Cart" asp-action="AddToCart" method="post" class="mt-2">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="menuItemId" value="@rec.Id" />
+                                <button type="submit" class="canteen-btn canteen-btn-secondary py-1 px-2" style="font-size: 0.75rem; width: 100%;">
+                                    + ADD TO CART
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

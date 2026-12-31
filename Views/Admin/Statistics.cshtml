@@ -1,0 +1,121 @@
+@model SmartCafeteria.Models.AdminStatsViewModel
+@{
+    ViewData["Title"] = "System Statistics";
+    var orders = ViewBag.Orders as List<SmartCafeteria.Models.Order> ?? new List<SmartCafeteria.Models.Order>();
+}
+
+<div class="ticket-header-strip d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+    <div>
+        <h1 class="display-heading" style="font-size: 1.75rem;">CANTEEN BUSINESS STATISTICS</h1>
+        <div class="mono-num" style="font-size: 0.85rem; color: #5A6B78;">
+            REVENUE OVERVIEW &bull; ORDER VOLUME &bull; OPERATING STATS
+        </div>
+    </div>
+
+    <div class="d-flex align-items-center gap-2">
+        <a asp-controller="Admin" asp-action="StaffAccounts" class="canteen-btn canteen-btn-secondary">
+            STAFF ACCOUNTS
+        </a>
+        <a asp-controller="Admin" asp-action="MenuItems" class="canteen-btn canteen-btn-secondary">
+            MENU ITEMS
+        </a>
+    </div>
+</div>
+
+<!-- Signature Compact Horizontal Admin Statistics Strip -->
+<div class="admin-stats-strip mb-4">
+    <div class="stat-item">
+        <span class="stat-label">TOTAL REVENUE:</span>
+        <span class="stat-value text-success">$@Model.TotalRevenue.ToString("F2")</span>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat-item">
+        <span class="stat-label">TOTAL ORDERS:</span>
+        <span class="stat-value">@Model.TotalOrders</span>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat-item">
+        <span class="stat-label">PENDING / PREPARING:</span>
+        <span class="stat-value">@Model.PendingOrders</span>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat-item">
+        <span class="stat-label">COMPLETED:</span>
+        <span class="stat-value">@Model.CompletedOrders</span>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat-item">
+        <span class="stat-label">ACTIVE STAFF:</span>
+        <span class="stat-value">@Model.TotalStaff</span>
+    </div>
+</div>
+
+<!-- Smart Analytics Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="smart-metric-card">
+            <span class="stat-label"> ESTIMATED PEAK ORDERING HOUR</span>
+            <div class="smart-metric-val mt-2" style="font-size: 1.25rem;">@Model.PeakOrderingHour</div>
+            <span class="text-muted" style="font-size: 0.8rem;">Historical rush traffic window</span>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="smart-metric-card">
+            <span class="stat-label"> ALL-TIME BEST SELLING ITEM</span>
+            <div class="smart-metric-val mt-2" style="font-size: 1.25rem;">@Model.MostPopularItemName</div>
+            <span class="text-muted" style="font-size: 0.8rem;">Highest cumulative customer orders</span>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="smart-metric-card">
+            <span class="stat-label"> AVG KITCHEN SPEED</span>
+            <div class="smart-metric-val mt-2 text-primary">~@Model.AverageFulfillmentMins mins</div>
+            <span class="text-muted" style="font-size: 0.8rem;">Ticket to ready turnaround</span>
+        </div>
+    </div>
+</div>
+
+<div class="p-3 mb-3" style="background: #FFFFFF; border: 1px solid rgba(90, 107, 120, 0.2); border-radius: 2px;">
+    <h2 class="display-heading mb-3" style="font-size: 1.2rem;">RECENT KITCHEN ORDER TICKETS</h2>
+
+    <div class="canteen-table-container">
+        <table class="canteen-table" aria-label="Recent Kitchen Order Tickets">
+            <thead>
+                <tr>
+                    <th>TICKET NO</th>
+                    <th>STAFF OPERATOR</th>
+                    <th>ORDER STATUS</th>
+                    <th>TOTAL AMOUNT ($ MONO)</th>
+                    <th>TIMESTAMP</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var order in orders)
+                {
+                    <tr>
+                        <td class="mono-num ticket-no">@order.OrderTicketNo</td>
+                        <td style="font-weight: 500;">@order.StaffName</td>
+                        <td>
+                            @if (order.Status == "Completed")
+                            {
+                                <span class="swatch-status available">
+                                    <span class="swatch-square available"></span>
+                                    COMPLETED
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="swatch-status" style="color: #5A6B78;">
+                                    <span class="swatch-square" style="background-color: #5A6B78;"></span>
+                                    PENDING KITCHEN
+                                </span>
+                            }
+                        </td>
+                        <td class="mono-num price-tag">$@order.TotalAmount.ToString("F2")</td>
+                        <td class="mono-num timestamp">@order.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -1,0 +1,53 @@
+@model string
+@{
+    var currentStatus = Model ?? "Pending";
+    
+    int statusStep = currentStatus switch
+    {
+        "Pending" => 1,
+        "Preparing" => 2,
+        "Ready" => 3,
+        "Completed" => 4,
+        _ => 1
+    };
+
+    var steps = new[]
+    {
+        new { Step = 1, Name = "PENDING", Desc = "TICKET LOGGED" },
+        new { Step = 2, Name = "PREPARING", Desc = "KITCHEN ASSEMBLY" },
+        new { Step = 3, Name = "READY", Desc = "COUNTER PICKUP" },
+        new { Step = 4, Name = "COMPLETED", Desc = "ORDER DISPATCHED" }
+    };
+}
+
+<div class="order-tracker-horizontal my-4 p-3" style="background: #FFFFFF; border: 1px solid rgba(90, 107, 120, 0.2); border-radius: 2px;">
+    <div class="d-flex align-items-center justify-content-between position-relative">
+        <div class="tracker-line-connector position-absolute top-50 start-0 end-0 translate-middle-y" style="height: 1px; background-color: rgba(90, 107, 120, 0.3); z-index: 1;"></div>
+
+        @foreach (var item in steps)
+        {
+            bool isCompletedOrCurrent = item.Step <= statusStep;
+            
+            <div class="tracker-step text-center position-relative px-2" style="z-index: 2; background: #FFFFFF;">
+                <div class="d-inline-flex align-items-center justify-content-center mb-2" style="width: 24px; height: 24px; background: #FFFFFF;">
+                    @if (isCompletedOrCurrent)
+                    {
+                        <!-- Filled square for completed / current steps -->
+                        <div class="status-square filled" style="width: 14px; height: 14px; background-color: #14202B; border: 1px solid #14202B; border-radius: 0;"></div>
+                    }
+                    else
+                    {
+                        <!-- Outlined square for pending steps -->
+                        <div class="status-square outlined" style="width: 14px; height: 14px; background-color: transparent; border: 2px solid #5A6B78; border-radius: 0;"></div>
+                    }
+                </div>
+                <div class="tracker-label" style="font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 0.95rem; letter-spacing: 0.05em; text-transform: uppercase; color: @(isCompletedOrCurrent ? "#14202B" : "#5A6B78");">
+                    @item.Name
+                </div>
+                <div class="tracker-sub" style="font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; color: #5A6B78;">
+                    @item.Desc
+                </div>
+            </div>
+        }
+    </div>
+</div>

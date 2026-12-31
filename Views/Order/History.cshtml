@@ -1,0 +1,135 @@
+@model IEnumerable<SmartCafeteria.Models.Order>
+@{
+    ViewData["Title"] = "Order History";
+    var ratedPairs = ViewBag.RatedPairs as HashSet<string> ?? new HashSet<string>();
+}
+
+<div class="ticket-header-strip d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <div>
+        <h1 class="display-heading" style="font-size: 1.75rem;">CUSTOMER ORDER HISTORY</h1>
+        <div class="mono-num" style="font-size: 0.85rem; color: #5A6B78;">
+            PAST PRE-ORDERS & ITEM RATING REGISTER
+        </div>
+    </div>
+
+    <a asp-controller="Menu" asp-action="Index" class="canteen-btn canteen-btn-primary">
+        + NEW PRE-ORDER
+    </a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="canteen-table-container p-5 text-center">
+        <div class="canteen-empty-state">
+            <p>You have not placed any pre-orders yet.</p>
+            <a asp-controller="Menu" asp-action="Index" class="canteen-btn canteen-btn-primary mt-2">
+                BROWSE MENU & PLACE ORDER
+            </a>
+        </div>
+    </div>
+}
+else
+{
+    @foreach (var order in Model)
+    {
+        <div class="mb-4 p-4" style="background: #FFFFFF; border: 1px solid rgba(90, 107, 120, 0.2); border-radius: 2px;">
+            <div class="d-flex flex-wrap align-items-center justify-content-between pb-3 border-bottom mb-3" style="border-color: rgba(90, 107, 120, 0.2) !important;">
+                <div>
+                    <span class="stat-label me-2">TICKET NO:</span>
+                    <span class="stat-value mono-num" style="font-size: 1.2rem;">@order.OrderTicketNo</span>
+                    <span class="mono-num ms-3 text-muted" style="font-size: 0.82rem;">Placed: @order.CreatedAt.ToString("yyyy-MM-dd HH:mm")</span>
+                </div>
+
+                <div class="d-flex align-items-center gap-3">
+                    @if (order.Status == "Completed")
+                    {
+                        <span class="swatch-status available">
+                            <span class="swatch-square available"></span>
+                            COMPLETED
+                        </span>
+                    }
+                    else if (order.Status == "Preparing" || order.Status == "Ready" || order.Status == "Pending")
+                    {
+                        <span class="swatch-status" style="color: #14202B;">
+                            <span class="swatch-square" style="background-color: #14202B;"></span>
+                            @order.Status.ToUpper()
+                        </span>
+                        <a asp-controller="Order" asp-action="Track" asp-route-id="@order.Id" class="canteen-btn canteen-btn-primary" style="padding: 2px 8px; font-size: 0.75rem;">
+                            LIVE TRACK
+                        </a>
+                    }
+                    else
+                    {
+                        <span class="swatch-status out">
+                            <span class="swatch-square out"></span>
+                            CANCELLED
+                        </span>
+                    }
+                </div>
+            </div>
+
+            <!-- Line Items Breakdown -->
+            <div class="canteen-table-container mb-3">
+                <table class="canteen-table" aria-label="Order History Line Items">
+                    <thead>
+                        <tr>
+                            <th>ITEM NAME</th>
+                            <th class="text-center">QTY</th>
+                            <th class="text-end">UNIT PRICE</th>
+                            <th class="text-end">SUBTOTAL</th>
+                            <th class="text-end">ITEM RATING</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in order.OrderItems)
+                        {
+                            bool isRated = ratedPairs.Contains($"{order.Id}_{item.MenuItemId}");
+
+                            <tr>
+                                <td style="font-weight: 500;">@item.ItemName</td>
+                                <td class="text-center mono-num">@item.Quantity</td>
+                                <td class="text-end mono-num">$@item.UnitPrice.ToString("F2")</td>
+                                <td class="text-end mono-num price-tag">$@item.SubTotal.ToString("F2")</td>
+                                <td class="text-end">
+                                    @if (order.Status == "Completed")
+                                    {
+                                        if (isRated)
+                                        {
+                                            <span class="swatch-status available" style="font-size: 0.78rem;">
+                                                <span class="swatch-square available"></span>
+                                                RATED
+                                            </span>
+                                            <a asp-controller="Order" asp-action="RateItem" asp-route-orderId="@order.Id" asp-route-menuItemId="@item.MenuItemId" class="canteen-btn canteen-btn-secondary ms-2" style="padding: 2px 6px; font-size: 0.72rem;">
+                                                EDIT RATING
+                                            </a>
+                                        }
+                                        else
+                                        {
+                                            <a asp-controller="Order" asp-action="RateItem" asp-route-orderId="@order.Id" asp-route-menuItemId="@item.MenuItemId" class="canteen-btn canteen-btn-primary" style="padding: 2px 8px; font-size: 0.75rem;">
+                                                RATE ITEM
+                                            </a>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span class="mono-num text-muted" style="font-size: 0.75rem;">AVAILABLE UPON COMPLETION</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center">
+                <span class="mono-num" style="font-size: 0.8rem; color: #5A6B78;">
+                    PICKUP TIME: @order.PickupTime.ToString("yyyy-MM-dd HH:mm")
+                </span>
+                <div>
+                    <span class="stat-label me-2">TOTAL PAID:</span>
+                    <span class="stat-value mono-num price-tag" style="font-size: 1.2rem;">$@order.TotalAmount.ToString("F2")</span>
+                </div>
+            </div>
+        </div>
+    }
+}

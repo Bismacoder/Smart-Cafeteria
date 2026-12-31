@@ -1,0 +1,43 @@
+@model SmartCafeteria.Models.MenuItem
+@{
+    ViewData["Title"] = "Confirm Item Removal";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="ticket-header-strip border-danger" style="border-left: 4px solid #B03A2E;">
+            <h1 class="display-heading" style="font-size: 1.5rem; color: #B03A2E;">CONFIRM ITEM REMOVAL</h1>
+            <div class="mono-num" style="font-size: 0.85rem; color: #5A6B78;">
+                CANTEEN INVENTORY TICKET &bull; PERMANENT DELETION
+            </div>
+        </div>
+
+        <div class="p-4 mb-4" style="background: #FFFFFF; border: 1px solid rgba(90, 107, 120, 0.2); border-radius: 2px;">
+            <p class="mb-3">Are you sure you want to permanently remove the following item from the printed menu board?</p>
+
+            <div class="menu-board-line mb-3 p-2" style="background: #F4F6F5;">
+                <div class="menu-item-info">
+                    <span class="menu-item-title">@Model.Name</span>
+                    <span class="menu-item-desc">Category: @Model.Category</span>
+                </div>
+                <div class="menu-board-dots"></div>
+                <div class="menu-board-right">
+                    <span class="menu-board-price">$@Model.Price.ToString("F2")</span>
+                </div>
+            </div>
+
+            <form asp-controller="Staff" asp-action="DeleteConfirmed" asp-route-id="@Model.Id" method="post">
+                @Html.AntiForgeryToken()
+                <div class="d-flex align-items-center justify-content-between pt-3 border-top" style="border-color: rgba(90, 107, 120, 0.2) !important;">
+                    <a asp-controller="Staff" asp-action="Index" class="canteen-btn canteen-btn-secondary">
+                        CANCEL
+                    </a>
+
+                    <button type="submit" class="canteen-btn canteen-btn-danger">
+                        DELETE ITEM
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
